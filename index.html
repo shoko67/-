@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>נוכחות להטסת טיסנים בגבעה</title>
+    <style>
+        body {
+            font-family: "Heebo", sans-serif;
+            direction: rtl;
+            background: linear-gradient(135deg, #fdfbfb, #ebedee);
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background: linear-gradient(to right, #a8c0ff, #fbc2eb);
+            color: white;
+            padding: 25px;
+            text-align: center;
+            font-size: 2em;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .day {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+            margin: 25px auto;
+            padding: 20px;
+            width: 85%;
+            max-width: 500px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .day:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        .day h2 {
+            margin: 0;
+            color: #555;
+            border-bottom: 2px solid #ccc;
+            padding-bottom: 5px;
+            font-size: 1.5em;
+        }
+        .category {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 12px;
+        }
+        .category.mega { background-color: #d8f8e1; border-left: 6px solid #81c784; }
+        .category.no { background-color: #fcdede; border-left: 6px solid #e57373; }
+        .category.maybe { background-color: #fff4d6; border-left: 6px solid #ffb74d; }
+        button {
+            margin: 5px;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: transform 0.15s, background 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        button:active {
+            transform: scale(0.93);
+        }
+        .btn-yes { background-color: #81c784; }
+        .btn-no { background-color: #e57373; }
+        .btn-maybe { background-color: #ffb74d; }
+        ul {
+            list-style-type: none;
+            padding: 0;
+            margin: 10px 0 0;
+        }
+        li {
+            background: #f0f0f0;
+            margin: 5px 0;
+            padding: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        li:hover {
+            background: #dcdcdc;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        נוכחות להטסת טיסנים בגבעה
+    </header>
+    <div id="days"></div>
+
+    <script>
+        function getFridaysAndSaturdays() {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const days = [];
+            for (let i = 0; i < 60; i++) {
+                const date = new Date(today);
+                date.setDate(today.getDate() + i);
+                if (date < today) continue;
+                const day = date.getDay();
+                if (day === 5 || day === 6) days.push(date);
+            }
+            return days;
+        }
+
+        function loadData(key) {
+            return JSON.parse(localStorage.getItem(key)) || [];
+        }
+
+        function saveData(key, data) {
+            localStorage.setItem(key, JSON.stringify(data));
+        }
+
+        function renderDays() {
+            const container = document.getElementById('days');
+            container.innerHTML = '';
+            const days = getFridaysAndSaturdays();
+            days.forEach(date => {
+                const key = date.toISOString().split('T')[0];
+                const dayDiv = document.createElement('div');
+                dayDiv.className = 'day';
+                dayDiv.innerHTML = `<h2>${date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' })}</h2>`;
+                [
+                    { label: 'מגיע', icon: '✔️', class: 'btn-yes', catClass: 'mega' },
+                    { label: 'לא מגיע', icon: '❌', class: 'btn-no', catClass: 'no' },
+                    { label: 'אולי', icon: '❓', class: 'btn-maybe', catClass: 'maybe' }
+                ].forEach(option => {
+                    const categoryDiv = document.createElement('div');
+                    categoryDiv.className = `category ${option.catClass}`;
+                    const listKey = `${key}-${option.label}`;
+                    const names = loadData(listKey);
+
+                    const button = document.createElement('button');
+                    button.innerHTML = `${option.icon} ${option.label}`;
+                    button.className = option.class;
+                    button.onclick = () => {
+                        const name = prompt('הכנס שם:');
+                        if (name) {
+                            names.push(name);
+                            saveData(listKey, names);
+                            renderDays();
+                        }
+                    };
+
+                    const ul = document.createElement('ul');
+                    names.forEach((name, index) => {
+                        const li = document.createElement('li');
+                        li.textContent = name;
+                        li.title = 'לחץ למחיקה';
+                        li.onclick = () => {
+                            if (confirm('למחוק את השם הזה?')) {
+                                names.splice(index, 1);
+                                saveData(listKey, names);
+                                renderDays();
+                            }
+                        };
+                        ul.appendChild(li);
+                    });
+
+                    categoryDiv.appendChild(button);
+                    categoryDiv.appendChild(ul);
+                    dayDiv.appendChild(categoryDiv);
+                });
+                container.appendChild(dayDiv);
+            });
+        }
+
+        renderDays();
+    </script>
+</body>
+</html>
